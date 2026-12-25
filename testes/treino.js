@@ -49,6 +49,13 @@ const com = [
   ['segredo do TOTP: JBSWY3DPEHPK3PXPJBSW', ['JBSWY3DPEHPK3PXPJBSW']],
   ['Loga lá com marcos@loja.test e a senha Peixe-Boi-81', ['Peixe-Boi-81']],
   ['as senhas sao Rosa@10, Cravo@20 e Lirio@30', ['Rosa@10', 'Cravo@20', 'Lirio@30']],
+  // nota técnica: aqui é senha mesmo
+  ['a senha é a1b2c3d4', ['a1b2c3d4']],
+  ['{"usuario": "ana", "senha": "flamengo22", "ativo": true}', ['flamengo22']],
+  ['{ "pin": "4821", "porta": "garagem" }', ['4821']],
+  ['bloqueio da tela: 739104', ['739104']],
+  ['a senha do n8n ficou ' + r(16), [r(16)]],
+  ['a senha do tablet virou 4821', ['4821']],
 ];
 const id = 'Qz' + r(14);
 const limpas = [
@@ -95,5 +102,21 @@ const limpas = [
   'uuid da sessão 3f2b8c1e-7a4d-4e21-9c55-0a1b2c3d4e5f, login ok',
   'Senha: não anotar. Pedir pra Ana.',
   'rede LOJA_5G no canal 44, wifi 6 do lado do rack',
+  // nota técnica: parece senha e não é
+  'a mesma senha de 5c07ad1e aparece em mais 20 notas e a de f3a9b21c em mais 1, que não foram mexidas',
+  '{\n  "name": "login_senha",\n  "in": "query",\n  "description": "Senha do portal do aluno",\n  "required": true,\n  "schema": {\n    "type": "string"\n  }\n}',
+  '{ "name": "senha", "in": "query", "description": "Senha", "required": false }',
+  '      "codigo": "7",\n      "ncm": "84713012",\n      "cest": "2103100",',
+  'https://exemplo.test/nota.aspx?codigo=355030 abre sem login',
+  'o bloqueio 2446466 é só de criação, edição passa',
+  'a fonte precisa de 3 conectores PCIe: 2x 8-pin pra 3080 Ti e 6-pin pra segunda placa',
+  'RTSP com senha na 8554, regra de firewall criada',
+  'trocar_senha=true no cadastro força a tela de senha nova',
+  '"cert_senha": base64.b64encode(open("a.pfx", "rb").read()).decode()',
+  '"cert_senha": cofre_app.encrypt("DADOS_DE_EXEMPLO", chave),',
+  'credentials = f"{usuario}:{senha}"',
+  "Quem define a senha é a própria pessoa em Ajustes → 'Senha de acesso'.",
+  '| POST /troca-senha | `' + id + '` | ok |',
+  'chave id_ed25519_deploy cadastrada no servidor, login só por chave',
 ];
 module.exports = { com, limpas };

@@ -42,11 +42,12 @@ Notas inventadas, escritas por um agente de IA que não recebeu as regras. Na Pe
 | [CredSweeper](https://github.com/Samsung/CredSweeper) 1.21.1 | 78 | 13 | 83 | 9 |
 | [betterleaks](https://github.com/betterleaks/betterleaks) 2.0.3 | 91 | 0 | 93 | 0 |
 
-Leia com três ressalvas:
+Leia com quatro ressalvas:
 
 - **A prova é nossa.** As provas 1, 2 e 3 serviram pra corrigir as regras (na primeira vez passaram 39, 61 e 32 de 120). As cinco estão em `provas/`, pra você repetir.
 - **A comparação é no nosso terreno.** Os outros três não foram feitos pra frase em português. Em código eles são a escolha certa.
 - **Se você rodar hoje, os números saem melhores** (9 e 15 de 100), porque o código já viu essas provas. Pra texto novo, conte com uns 18.
+- **As notas limpas da prova têm pouco código.** Em nota técnica com JSON, log e ID, conte com mais trecho coberto à toa.
 
 ## Quando usar outra coisa
 
@@ -106,6 +107,7 @@ Na dúvida, deixa passar. Nota boa estragada some sem ninguém notar.
 
 ## O que ela erra
 
+- Nota técnica cheia de código e JSON é onde ela mais cobre à toa. A 0.1.1 corrigiu as famílias mais comuns (documentação de API, ID curto, número de porta, código de erro), e ainda acontece.
 - Senha que é palavra comum, sem ligação clara: "senha parabens" passa.
 - Charada: em "a senha é a placa do carro com o ano no fim", ela cobre a palavra "placa".
 - Segredo partido em pedaços, ou chave só de letras.

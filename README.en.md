@@ -26,7 +26,7 @@ Made-up notes in Portuguese, written by an AI agent that was not given the rules
 | CredSweeper 1.21.1 | 78 | 13 | 83 | 9 |
 | betterleaks 2.0.3 | 91 | 0 | 93 | 0 |
 
-The tests are ours, and the other three were not built for Portuguese prose. For source code, they are the right choice. All five test sets are in `provas/`. Running them today gives better numbers, because the code has since been fixed against them.
+The tests are ours, and the other three were not built for Portuguese prose. For source code, they are the right choice. All five test sets are in `provas/`. Running them today gives better numbers, because the code has since been fixed against them. The clean notes contain little code: expect more false positives in technical notes full of JSON, logs and IDs.
 
 ## Use
 

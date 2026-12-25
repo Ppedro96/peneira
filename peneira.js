@@ -84,6 +84,7 @@ var peneira = (function () {
    'provisoria temporaria inicial padrao aleatoria aleatorio publica publico privada privado secreta secreto pessoal compartilhada vazia vazio nula nulo ' +
    'conhecida desconhecida segura inseguro insegura ruim boa bom sua seu minha meu dele dela deles nossa nosso essa esse esta este isso aquela qual quem ' +
    'onde quando como para pela pelo pelos pelas tambem ainda apenas somente sempre nunca agora depois antes hoje ontem amanha aqui ali la ' +
+   'existente existentes diferentes iguais query type schema description format body ' +
    'required optional needed wrong invalid valid correct expired revoked missing forgotten unchanged empty unset weak strong broken gone safe ' +
    'hidden sent reset different same null none true false undefined string number text ' +
    'texto campo valor numero numerica numerico alfanumerica pendente ausente presente ativa ativo inativa inativo sensivel visivel oculta oculto aceita aceito ' +
@@ -108,6 +109,8 @@ var peneira = (function () {
     if (/<[a-zA-Z_ -]+>|\$\{|\{\{/.test(v)) return true;
     if (/^\$\d[a-z]?\$?$/.test(v) || /^AAAA[A-Z]\d?N/.test(v) || /^(?:ssh|ecdsa|sk)-(?:rsa|ed25519|dss|sha2)/.test(v)) return true;   // prefixo de bcrypt, chave pública
     if (/process\.env|os\.environ|\$env|getenv|import\.meta/i.test(v)) return true;
+    if (/\{[A-Za-z_][\w.]*\}/.test(v)) return true;                          // {usuario}:{senha}
+    if (/^id_(?:rsa|ed25519|ecdsa|dsa)(?:[._-]\w+)*$/.test(v) || /^(?:en[ops]|eth|wl[anpo]|veth|vmbr|docker|br-)[a-z]*\d+[a-z0-9]*$/.test(v)) return true;   // arquivo de chave SSH, placa de rede
     if (/^(?:seu|sua|your|my|minha|meu|example|exemplo)[-_]/i.test(v)) return true;
     if (/[_-](?:aqui|here)$/i.test(v)) return true;
     return false;
@@ -239,7 +242,7 @@ var peneira = (function () {
     if (tipo === 'senha' && dist === 0 && !dizId(ant) && /^[a-zà-ÿ]{4,}\d{1,6}$/i.test(v) && !PRODUTO.test(v)) return true;
     if (p.citado) {
       if (falso(v) || tecnico(v)) return false;
-      if (/\s/.test(v)) return (tipo === 'senha' || tipo === 'frase') && liga && !/[={}<>():]/.test(v) && v.split(/\s+/).length <= 14 && (tipo === 'frase' || forte);
+      if (/\s/.test(v)) return (tipo === 'senha' || tipo === 'frase') && liga && !viaPra && !/[={}<>():]/.test(v) && v.split(/\s+/).length <= 14 && (tipo === 'frase' || forte);
       if (!f) return false;
       if (f === 1) return (((tipo === 'senha' || tipo === 'frase') && !viaE && !comum(v) && !(viaPra && /^\D+$/.test(v))) || (tipo === 'codigo' && /\d/.test(v))) && liga;
     }
@@ -288,15 +291,28 @@ var peneira = (function () {
         if (/(?:n[aã]o (?:é|e|era|foi) (?:a |o )?|hash (?:de|da|do) |sem |(?:site|public|publishable|anon|primary|foreign|sort|cache)[ _-])$/i.test(s.slice(Math.max(0, ini - 14), ini))) continue;
         if (/(?:workflows?|fluxos?|wf|n[oó]|credencia(?:l|is)|tela|commit|chatflow)\s+(?:de|da|do)\s+$/i.test(s.slice(Math.max(0, ini - 20), ini))) continue;
         if (/^\s+de (?:atendimento|chamada|espera)/i.test(s.slice(fim, fim + 18))) continue;
+        if (NOME_ACAO.test(m[2])) continue;
+        if (tipo === 'codigo' && /[?&]/.test(m[1])) continue;                                     // ?codigo=355030
+        if (/^pin$/i.test(m[2]) && /\d\s*-?\s*$|PCIe[^\n]{0,30}$/i.test(s.slice(Math.max(0, ini - 40), ini))) continue;   // 8-pin da fonte
+        var tx = janelaDepois(s, fim), lin = s.slice(s.lastIndexOf('\n', ini - 1) + 1, ini), emAspa = /(?:^|[:,\[{(])\s*"[^"\n]*$/.test(lin), aspa = emAspa ? tx.indexOf('"') : -1;
+        if (aspa >= 0 && /^"\s*:/.test(tx.slice(aspa))) {                                         // "senha": valor
+          if (/^c[oó]digo$/i.test(m[2])) continue;
+          var corte = /[,}\n]/.exec(tx.slice(aspa + 1)); if (corte) tx = tx.slice(0, aspa + 1 + corte.index);
+          tx = tx.slice(0, aspa) + ' ' + tx.slice(aspa + 1);
+        } else if (aspa >= 0 && /^"\s*(?:[,}\]]|\n|$)/.test(tx.slice(aspa))) {                                                                   // "name": "senha", "in": "query"
+          if (/^\s*$/.test(tx.slice(0, aspa)) && /"\s*$/.test(lin)) continue;
+          tx = tx.slice(0, aspa);
+        }
         // ---- depois do rótulo
-        var ps = pedacos(janelaDepois(s, fim)), liga = false, forte = false, viaPra = false, viaE = false, achou = 0, calado = 0;
+        var ps = pedacos(tx), liga = false, forte = false, viaPra = false, viaE = false, achou = 0, calado = 0;
         // "pra X" só anuncia senha se alguém trocou alguma coisa: "troquei a senha pra X"
         var trocou = /(?:troc|troq|mud[aeo]|alter|redefin|reset|atualiz|chang|set)/i.test(s.slice(Math.max(0, ini - 40), fim + 40));
-        var lim = tipo === 'conta' ? 9 : 14, tx = janelaDepois(s, fim), quebra = tx.indexOf('\n');
+        var lim = tipo === 'conta' ? 9 : 14, quebra = tx.indexOf('\n');
         for (var k = 0; k < ps.length && k < lim; k++) {
           var p = ps[k], ant = ps[k - 1], prox = ps[k + 1];
           p.outraLinha = quebra >= 0 && p.i > quebra;
           if (p.outraLinha && k > 0 && ps[k - 1].i < quebra && !ps[k - 1].doisPontos && !/^:/.test(ps[k - 1].bruto)) liga = forte = false;
+          if (/^e$/i.test(p.v) && ant && /\)[,;]?$/.test(ant.bruto)) { liga = forte = false; continue; }      // "(com senha) e o resto"
           if (!p.citado && LIGA.test(p.v)) { liga = true; if (LIGA_FORTE.test(p.v) || p.doisPontos) { forte = true; viaPra = /^(?:pra|para|p\/|to|->|→|=>)$/i.test(p.v) && !trocou; viaE = /^e$/i.test(p.v) || !!(ant && /^que$/i.test(ant.v)); if (ant && /^(?:nem|n[aã]o)$/i.test(ant.v)) forte = false; } continue; }
           if (!p.citado && !new RegExp('[' + L + ']').test(p.v)) { if (forma(p.v) === 0) continue; }
           if (!p.citado && ENCHE.test(p.v) && !p.doisPontos) { if (viaE && /^(?:um|uma|a|o|as|os|do|da|no|na|de|em)$/i.test(p.v)) forte = false; if (k === calado) calado = k + 1; if (trocou && /^(?:de|from)$/i.test(p.v) && prox && /\d/.test(prox.v) && ps[k + 2] && /^(?:pra|para|to|por|->|→)$/i.test(ps[k + 2].v)) liga = forte = true; continue; }
@@ -318,7 +334,7 @@ var peneira = (function () {
           if (/^[(\[]$/.test(q.v)) continue;
           if (!q.citado && (LIGA.test(q.v) || ENCHE.test(q.v))) { if (LIGA.test(q.v)) elo = true; continue; }
           var g = forma(q.v), a2 = qs[j - 1], parenteses = /[(]\s*$/.test(w.t);
-          if (a2 && NOME_DE_ID.test(a2.v)) break;
+          if (a2 && (NOME_DE_ID.test(a2.v) || /^(?:user|usu[aá]rio|role|login)$/i.test(a2.v))) break;
           var hex = /^[0-9a-f]+$/.test(q.v) && q.v.length < 32;
           if (!q.citado && !limpo(q.v)) break;
           if ((g === 4 && /\d/.test(q.v) && (elo || parenteses || /[@#$!%&*]/.test(q.v)) && (tipo !== 'chave' || (elo && q.v.length >= 16))) ||
@@ -338,6 +354,7 @@ var peneira = (function () {
   var NOME_SENHA = /(?:^|[_.-])(?:senha|pass|password|passwd|passphrase|pwd)(?:$|[_.-]|\d)|(?:senha|password|passwd)$|[a-z](?:Password|Senha|Pass)$/i;
   var NOME_CHAVE = /(?:^|[_.-])(?:token|secret|api_?key|apikey|key|chave|credential)(?:$|[_.-])|(?:token|secret|apikey|api[_-]key)$|key$/i;
   var NOME_FORA = /(?:_|-|\b)(?:len|length|size|min|max|ttl|type|tipo|url|uri|path|file|arquivo|name|nome|id|field|campo|policy|header|algo|alg|expires?|expira|count|limit|usage|public|publica|anon|sitekey|site_key|primary|foreign|sort|cache|idempotency|encoding|hint|status|version|versao|column|tokens)(?:_?key)?$/i;
+  var NOME_ACAO = /(?:^|[.\s])(?:trocar|mudar|mostrar|exigir?|esqueci|tem|sem|force|must|show|hide|reset|change|forgot|has|is|needs?|requires?|required)[_-](?:senha|password|passwd|pass|pin|token)$/i;
   function atribuicoes(s, por) {
     var m; ATRIB.lastIndex = 0;
     while ((m = ATRIB.exec(s))) {
@@ -345,7 +362,7 @@ var peneira = (function () {
       var ini = m.index + m[0].length - v.length - (citado ? 1 : 0), val = v;
       ATRIB.lastIndex = Math.max(m.index + nome.length + 1, ini - 1);     // olha também dentro do valor
       var sen = NOME_SENHA.test(nome), cha = NOME_CHAVE.test(nome);
-      if (!(sen || cha) || NOME_FORA.test(nome)) continue;
+      if (!(sen || cha) || NOME_FORA.test(nome) || NOME_ACAO.test(nome)) continue;
       if (!citado) { var ab = aparar(v); ini += ab[0]; val = v.slice(ab[0], ab[1]); }
       if (sen && (senhaFraca(val) || (/\d/.test(val) && val.length >= 6 && limpo(val) && !falso(val) && /^[A-Za-z0-9]/.test(val) && !/^[a-z]+:\/\//i.test(val) && !/^[\d.:\/-]+$/.test(val) && !/\.(?:env|txt|json|md|key|pem|ya?ml|sh|py|js)$/i.test(val) && !/^[A-Z][A-Z0-9_]*$/.test(val)))) { por(ini, ini + val.length, 'senha'); continue; }
       if (falso(val) || (tecnico(val) && !(cha && /^[A-Z0-9_]+$/.test(nome) && val.length >= 16 && tecnicoFraco(val))) || (/\s/.test(val) && !sen)) continue;
@@ -382,7 +399,7 @@ var peneira = (function () {
     [new RegExp('aceita\\s+[\\w.@-]{2,60}\\s+(?:e|com)\\s+' + V, 'gi'), 2],
     [new RegExp('(?:^|[^' + L + '])frase\\s+(?:(?:dela|dele)\\s+)?(?:é\\s+)?((?:[a-zà-ÿ0-9]{2,}[-.]){2,}[a-zà-ÿ0-9]{2,})', 'gi'), 0],
     [new RegExp('usu[aá]rio\\s+[\\w.@-]{2,60}\\s*(?:,|e|/)\\s*senha\\s+' + V, 'gi'), 0],
-    [new RegExp('(?:cadeado|teclado|modo t[eé]cnico|caixinha de chaves?|combina[cç][aã]o|fechadura|bloqueio(?: infantil)?)(?:\\s+(?:da|de|do)\\s+[' + L + ']+){0,3}(?:\\s*:)?\\s+(?:é\\s+)?' + V, 'gi'), 1],
+    [new RegExp('(?:cadeado|teclado|modo t[eé]cnico|caixinha de chaves?|combina[cç][aã]o|fechadura|bloqueio infantil|(?:senha|c[oó]digo|padr[aã]o) d[eo] bloqueio|bloqueio d[aeo] (?:tela|celular|tablet|tv|volante|aparelho|painel|port[aã]o|porta))(?:\\s+(?:da|de|do)\\s+[' + L + ']+){0,3}(?:\\s*:)?\\s+(?:é\\s+)?' + V, 'gi'), 1],
     [new RegExp('(?:tava|estava|era|ficava)\\s+com\\s+(?:a |o )?' + V + '(?=[^\\n]{0,40}(?:alter|troq|troc|mud|agora|virou|passei))', 'gi'), 2],
     [new RegExp('(?:^|[^' + L + '])(?:digita|digite|digitar|digitei|aceita)\\s+(?:o |a )?' + V, 'gi'), 1],
     [new RegExp('[\\w.@-]{3,60}\\s+/\\s+' + V, 'g'), 4]
@@ -474,6 +491,18 @@ var peneira = (function () {
     }
   }
 
+  // ---------- 5. Nota técnica: parece senha e não é ----------
+  // ID de nota, commit curto e ID do n8n só contam se a frase disser com todas as letras: "a senha é a1b2c3d4".
+  var DITO = /(?<![\/_-])(?:senhas?|password|passwd|pass|pwd|pin|token|chave|key|secret|segredo|c[oó]digo)["'`]?(?:\s+(?:[\wÀ-ÿ]+\s+){0,4}?(?:é|e|eh|era|foi|ficou|virou|is|was|=|:|->|→)|\s*[:=]|)\s*["'`(]?$/i;
+  function naoE(s, a, b) {
+    var v = s.slice(a, b), antes = s.slice(Math.max(0, a - 90), a);
+    if (/^[0-9a-f]{7,8}$/.test(v) && /[a-f]/.test(v) && /\d/.test(v) && !DITO.test(antes)) return true;
+    if (/^[A-Za-z0-9]{16}$/.test(v) && /[a-z]/.test(v) && /[A-Z]/.test(v) && !DITO.test(antes) && /\b(?:n8n|workflow|wf|webhook|sub-?workflow|sync)\b|(?:^|\s)n[óÓ]s?(?=\s)|\/[\w-]+-senha\b|account'/i.test(antes.slice(-70) + ' ~ ' + s.slice(b, b + 40))) return true;
+    if (/^[A-Za-z_]\w*(?:\.\w+)+\(|^[A-Za-z_]\w*\(["'\w.]*(?:\(|["']|$)/.test(v) && /[._"']/.test(v)) return true;                    // base64.b64encode(open(
+    if (/^\d{4,5}$/.test(v) && /(?:\s(?:na|em|porta)\s+:?|\S\s+:)$/i.test(antes) && !/(?:senha|pin|password|c[oó]digo)\s*:$/i.test(antes)) return true;   // porta
+    return false;
+  }
+
   return function (entrada) {
     var s = String(entrada == null ? '' : entrada), spans = [], prot = [], m;
     MARCA.lastIndex = 0;
@@ -483,6 +512,7 @@ var peneira = (function () {
       for (var i = 0; i < prot.length; i++) if (a < prot[i][1] && b > prot[i][0]) return;
       spans.push([a, b, tipo === 'frase' || tipo === 'conta' ? 'senha' : tipo]);
     }
+    function porT(a, b, tipo) { if (!naoE(s, a, b)) por(a, b, tipo); }
     FORMATOS.forEach(function (f) {
       f[1].lastIndex = 0;
       while ((m = f[1].exec(s))) {
@@ -497,14 +527,14 @@ var peneira = (function () {
         por(a, a + v.length, f[0]);
       }
     });
-    atribuicoes(s, por);
-    pares(s, por);
-    prosa(s, por);
-    soltas(s, por);
-    ditos(s, por);
-    contexto(s, por);
-    frases(s, por);
-    tabelas(s, por);
+    atribuicoes(s, porT);
+    pares(s, porT);
+    prosa(s, porT);
+    soltas(s, porT);
+    ditos(s, porT);
+    contexto(s, porT);
+    frases(s, porT);
+    tabelas(s, porT);
     if (!spans.length) return { texto: s, achados: [] };
     spans.sort(function (x, y) { return x[0] - y[0] || y[1] - x[1]; });
     var fim = [spans[0].slice()];
