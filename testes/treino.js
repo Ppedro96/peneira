@@ -56,6 +56,9 @@ const com = [
   ['bloqueio da tela: 739104', ['739104']],
   ['a senha do n8n ficou ' + r(16), [r(16)]],
   ['a senha do tablet virou 4821', ['4821']],
+  ['- Bearer: `Zk4_Qw9rTn2LbVx7Hs-Pd1Yc6Mg8Jf3Ae` no fluxo', ['Zk4_Qw9rTn2LbVx7Hs-Pd1Yc6Mg8Jf3Ae']],
+  ['Auth: Bearer servico-notas-4821. Health: /health', ['servico-notas-4821']],
+  ['| Serviço | URL | Credencial |\n|---|---|---|\n| Painel | `painel.exemplo.com` | `7F2A9C41D8E35B60A1F4C7D2E9B83650` |', ['7F2A9C41D8E35B60A1F4C7D2E9B83650']],
 ];
 const id = 'Qz' + r(14);
 const limpas = [
@@ -118,5 +121,8 @@ const limpas = [
   "Quem define a senha é a própria pessoa em Ajustes → 'Senha de acesso'.",
   '| POST /troca-senha | `' + id + '` | ok |',
   'chave id_ed25519_deploy cadastrada no servidor, login só por chave',
+  'Bearer: precisa do token novo, use Bearer: <coloque aqui>',
+  '| Serviço | Credencial |\n|---|---|\n| n8n | header X-N8N-API-KEY |\n| Banco | anon + service_role |\n| Deploy | Bearer token |',
+  '| Key | Uso |\n|---|---|\n| user_profile_cache_v2 | cache |',
 ];
 module.exports = { com, limpas };

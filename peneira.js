@@ -36,6 +36,7 @@ var peneira = (function () {
     ['url_com_senha', /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:@\/'"`<>]{0,80}:([^\s\/'"`<>]{3,200})@(?=[\w\[])/gi, 1],
     ['url_com_chave', /[?&](?:api[_-]?key|apikey|key|token|access_token|auth|secret|senha|password|sig|signature|appid|app_key|hash)=([^\s&"'`<>#)]{8,500})/gi, 1],
     ['cabecalho', /\b(?:authorization["']?\s*[:=]\s*["']?)?(?:bearer|basic)\s+([A-Za-z0-9+\/_=.~-]{12,2000})/gi, 1],
+    ['cabecalho', /\bbearer(?:\s+token)?\s*[:=]\s*["'`]?([A-Za-z0-9+\/_=.~-]{16,2000})/gi, 1],
     ['senha', /(?:^|\s)(?:-u|--user)[ =]?["']?[^\s:"']{1,80}:([^\s"']{3,120})/g, 1],
     ['senha', /\b(?:sshpass\s+-p|mysql(?:dump|admin)?\b[^\n]{0,80}?\s-p|smbclient[^\n]{0,80}?%|redis-cli\b[^\n]{0,60}?\s-a\s+)\s?["']?([^\s"'\\-][^\s"']{2,120})/g, 1],
     ['senha', /\s(?:--pass(?:word|wd)?[ =]|--senha[ =]|-pass(?:in|out)?\s+pass:)["']?([^\s"'\\-][^\s"']{2,120})/g, 1],
@@ -474,9 +475,9 @@ var peneira = (function () {
       var ini = pos; pos += lin.length + 1;
       if (lin.indexOf('|') < 0) { cols = null; return; }
       var c = lin.split('|'), p2 = ini, cel = c.map(function (x) { var o = { t: x.trim(), i: p2 + x.length - x.replace(/^\s+/, '').length }; p2 += x.length + 1; return o; });
-      if (!cols) { cols = []; cel.forEach(function (o, i) { if (/^\W*(?:senha|pass|password|pwd|pin|token|secret|api ?key|chave)\W*$/i.test(o.t)) cols.push([i, /senha|pass|pwd|pin/i.test(o.t)]); }); return; }
+      if (!cols) { cols = []; cel.forEach(function (o, i) { if (/^\W*(?:senha|pass|password|pwd|pin|token|secret|api ?key|chave)\W*$/i.test(o.t)) cols.push([i, /senha|pass|pwd|pin/i.test(o.t)]); else if (/^\W*(?:credencia(?:l|is)|credentials?|auth|bearer|key)\W*$/i.test(o.t)) cols.push([i, false, true]); }); return; }
       if (/^[\s|:-]+$/.test(lin)) return;
-      cols.forEach(function (k) { var o = cel[k[0]]; if (o && (k[1] || (o.t.length >= 16 && /\d/.test(o.t))) && o.t.length >= 3 && !/\s/.test(o.t) && !falso(o.t) && !comum(o.t) && !/^(?:[\/~.]|[A-Z_]+$)/.test(o.t.replace(/^`|`$/g, ''))) por(o.i, o.i + o.t.length, 'senha'); });
+      cols.forEach(function (k) { var o = cel[k[0]], cru = o ? o.t.replace(/^`|`$/g, '') : ''; if (k[2] && (forma(cru) < 3 && !/^[0-9a-f]{24,}$/i.test(cru) || /^[A-Za-z0-9]{16}$/.test(cru) || /\//.test(cru))) return; if (o && (k[1] || (o.t.length >= 16 && /\d/.test(o.t))) && o.t.length >= 3 && !/\s/.test(o.t) && !falso(o.t) && !comum(o.t) && !/^(?:[\/~.]|[A-Z_]+$)/.test(o.t.replace(/^`|`$/g, ''))) por(o.i, o.i + o.t.length, 'senha'); });
     });
   }
 
@@ -523,7 +524,7 @@ var peneira = (function () {
           if (falso(v)) continue;
         }
         if (f[2] === 1 && f[0] !== 'cabecalho' && comum(v)) continue;
-        if (f[0] === 'cabecalho' && (!/\d/.test(v) || (forma(v) < 2 && !UUID.test(v)))) continue;
+        if (f[0] === 'cabecalho' && (!/\d/.test(v) || (forma(v) < 2 && !UUID.test(v) && !(/^bearer/i.test(m[0].replace(/^authorization["']?\s*[:=]\s*["']?/i, '')) && v.length >= 16 && /\d{3}/.test(v) && tecnicoFraco(v))))) continue;   // Bearer nome-do-servico-1234
         por(a, a + v.length, f[0]);
       }
     });

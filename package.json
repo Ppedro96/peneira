@@ -1,6 +1,6 @@
 {
   "name": "peneira",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Tira senha e chave de texto corrido em português do Brasil antes de salvar. Um arquivo, sem dependência.",
   "main": "peneira.js",
   "files": ["peneira.js", "varrer.js", "n8n"],
